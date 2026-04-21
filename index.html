@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word of Fate</title>
+<style>
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: #fff;
+  color: #222;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.top-bar {
+  width: 100%;
+  background: #BB1919;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.top-bar-logo {
+  width: 36px;
+  height: 36px;
+  background: #fff;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 14px;
+  color: #BB1919;
+  flex-shrink: 0;
+}
+
+.top-bar-title {
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  width: 100%;
+  max-width: 780px;
+}
+
+.reels-container {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.reel-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.reel-window {
+  width: 200px;
+  height: 64px;
+  overflow: hidden;
+  border: 2px solid #ddd;
+  border-radius: 6px;
+  background: #fafafa;
+  position: relative;
+}
+
+.reel-window.locked {
+  border-color: #BB1919;
+}
+
+.reel-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  will-change: transform;
+}
+
+.reel-item {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #222;
+  white-space: nowrap;
+  padding: 0 8px;
+}
+
+.reel-item.winner {
+  animation: bounce 0.4s ease;
+}
+
+@keyframes bounce {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.18); }
+  70%  { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+.reel-label {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #666;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.go-btn {
+  margin-top: 36px;
+  background: #BB1919;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  padding: 14px 56px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.go-btn:hover {
+  background: #9a1414;
+}
+
+.go-btn:active {
+  background: #7e1010;
+}
+
+.go-btn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+@media (max-width: 680px) {
+  .reels-container { gap: 14px; }
+  .reel-window { width: 160px; height: 56px; }
+  .reel-item { height: 56px; font-size: 18px; }
+  .go-btn { font-size: 22px; padding: 12px 44px; }
+}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-bar-logo">WF</div>
+  <div class="top-bar-title">WORD OF FATE</div>
+</div>
+
+<div class="main">
+  <div class="reels-container">
+    <div class="reel-column">
+      <div class="reel-window" id="reel0">
+        <div class="reel-track" id="track0"></div>
+      </div>
+      <div class="reel-label">Greek<br>Mythology</div>
+    </div>
+    <div class="reel-column">
+      <div class="reel-window" id="reel1">
+        <div class="reel-track" id="track1"></div>
+      </div>
+      <div class="reel-label">Geographical<br>Features</div>
+    </div>
+    <div class="reel-column">
+      <div class="reel-window" id="reel2">
+        <div class="reel-track" id="track2"></div>
+      </div>
+      <div class="reel-label">Swear<br>Words</div>
+    </div>
+  </div>
+
+  <button class="go-btn" id="goBtn">G O</button>
+</div>
+
+<script>
+const DICTIONARIES = [
+  // Greek Mythology (100)
+  [
+    "Zeus","Hera","Poseidon","Athena","Apollo","Artemis","Ares","Aphrodite","Hermes","Hephaestus",
+    "Demeter","Dionysus","Hades","Persephone","Eros","Pan","Helios","Selene","Hecate","Nike",
+    "Nemesis","Tyche","Iris","Morpheus","Thanatos","Hypnos","Chronos","Rhea","Cronus","Gaia",
+    "Uranus","Prometheus","Epimetheus","Atlas","Hyperion","Oceanus","Tethys","Themis","Mnemosyne","Coeus",
+    "Phoebe","Crius","Iapetus","Theia","Cyclops","Hecatoncheires","Typhon","Echidna","Cerberus","Hydra",
+    "Chimera","Minotaur","Medusa","Pegasus","Griffin","Sphinx","Centaur","Siren","Harpy","Scylla",
+    "Charybdis","Python","Ladon","Argus","Talos","Achilles","Odysseus","Heracles","Perseus","Theseus",
+    "Jason","Orpheus","Icarus","Daedalus","Midas","Narcissus","Pandora","Cassandra","Helen","Agamemnon",
+    "Hector","Aeneas","Atalanta","Bellerophon","Cadmus","Antigone","Electra","Oedipus","Olympus","Tartarus",
+    "Elysium","Styx","Lethe","Erebus","Nyx","Aether","Chaos","Phobos","Deimos","Triton"
+  ],
+  // Geographical Features (100)
+  [
+    "Fjord","Caldera","Steppe","Atoll","Glacier","Canyon","Delta","Plateau","Peninsula","Archipelago",
+    "Tundra","Savanna","Mesa","Butte","Gorge","Ravine","Basin","Isthmus","Lagoon","Estuary",
+    "Moraine","Dune","Reef","Geyser","Volcano","Crater","Ridge","Valley","Prairie","Marsh",
+    "Swamp","Bayou","Bluff","Cliff","Cove","Grotto","Strait","Channel","Tributary","Watershed",
+    "Aquifer","Sinkhole","Karst","Taiga","Oasis","Shoal","Sandbar","Promontory","Headland","Cape",
+    "Tombolo","Spit","Bight","Sound","Inlet","Fjell","Cirque","Arete","Col","Tarn",
+    "Drumlin","Esker","Kettle","Loess","Scree","Talus","Badlands","Chaparral","Pampas","Veldt",
+    "Moor","Heath","Fen","Bog","Muskeg","Permafrost","Nunatak","Crevasse","Serac","Bergschrund",
+    "Massif","Piedmont","Alluvium","Floodplain","Terrace","Meander","Oxbow","Rapids","Cataract","Cascade",
+    "Fumarole","Solfatara","Marl","Tephra","Lahar","Tufa","Travertine","Stalactite","Stalagmite","Cenote"
+  ],
+  // Global Swear Words (100)
+  [
+    "Merde","Scheisse","Kurwa","Bollocks","Cazzo","Perkele","Skata","Joder","Blyat","Kuso",
+    "Putain","Arschloch","Cholera","Wanker","Stronzo","Vittu","Malaka","Carajo","Suka","Chikushо",
+    "Connard","Scheisskopf","Dupa","Tosser","Minchia","Saatana","Gamоto","Coño","Pizdets","Shimatta",
+    "Enculé","Depp","Kurde","Knobhead","Fanculo","Helvetti","Skatila","Hostia","Nahui","Bakayarо",
+    "Bordel","Fotze","Pierdziel","Minger","Porco","Paska","Poutsа","Leches","Mudak","Kusottare",
+    "Pétasse","Wichser","Cholero","Pillock","Vaffanculo","Jumalauta","Arxidi","Cabron","Gandon","Temee",
+    "Salaud","Vollpfosten","Dupek","Bellend","Merda","Perhana","Malakas","Pendejo","Zhopa","Yarо",
+    "Nique","Dummkopf","Gówno","Bugger","Cazzone","Hitto","Skaséla","Gilipollas","Dolboyob","Aho",
+    "Crétin","Mistkerl","Pierdolе","Naff","Bastardo","Kyrpä","Archidi","Puñeta","Kozyol","Boke",
+    "Chieur","Hackfresse","Skurwiel","Plonker","Coglione","Perkule","Vlakas","Chingar","Durak","Uzé"
+  ]
+];
+
+const ITEM_HEIGHT_DESKTOP = 64;
+const ITEM_HEIGHT_MOBILE = 56;
+const SPIN_DURATION = [2500, 3250, 4000]; // staggered stop times in ms
+
+function getItemHeight() {
+  return window.innerWidth <= 680 ? ITEM_HEIGHT_MOBILE : ITEM_HEIGHT_DESKTOP;
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Build a long reel strip: shuffle dict several times and concatenate, then append the winner at the end
+function buildStrip(dict, winnerIndex) {
+  const rounds = 6;
+  let strip = [];
+  for (let r = 0; r < rounds; r++) {
+    strip = strip.concat(shuffle(dict));
+  }
+  strip.push(dict[winnerIndex]);
+  return strip;
+}
+
+function populateTrack(trackEl, strip) {
+  trackEl.innerHTML = "";
+  strip.forEach(word => {
+    const div = document.createElement("div");
+    div.className = "reel-item";
+    div.textContent = word;
+    trackEl.appendChild(div);
+  });
+}
+
+// Easing: starts fast, decelerates
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function spinReel(trackEl, reelEl, strip, duration) {
+  return new Promise(resolve => {
+    const itemH = getItemHeight();
+    const totalItems = strip.length;
+    const targetOffset = (totalItems - 1) * itemH; // last item visible
+
+    const startTime = performance.now();
+
+    function frame(now) {
+      const elapsed = now - startTime;
+      const t = Math.min(elapsed / duration, 1);
+      const eased = easeOutCubic(t);
+      const y = eased * targetOffset;
+      trackEl.style.transform = `translateY(-${y}px)`;
+
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        // Lock
+        trackEl.style.transform = `translateY(-${targetOffset}px)`;
+        reelEl.classList.add("locked");
+
+        // Bounce the winning item
+        const lastItem = trackEl.lastElementChild;
+        lastItem.classList.add("winner");
+
+        resolve();
+      }
+    }
+
+    requestAnimationFrame(frame);
+  });
+}
+
+const goBtn = document.getElementById("goBtn");
+
+goBtn.addEventListener("click", async () => {
+  goBtn.disabled = true;
+
+  // Reset state
+  document.querySelectorAll(".reel-window").forEach(el => el.classList.remove("locked"));
+
+  const promises = [];
+
+  for (let i = 0; i < 3; i++) {
+    const dict = DICTIONARIES[i];
+    const winnerIndex = Math.floor(Math.random() * dict.length);
+
+    const strip = buildStrip(dict, winnerIndex);
+    const trackEl = document.getElementById(`track${i}`);
+    const reelEl = document.getElementById(`reel${i}`);
+
+    populateTrack(trackEl, strip);
+
+    promises.push(spinReel(trackEl, reelEl, strip, SPIN_DURATION[i]));
+  }
+
+  await Promise.all(promises);
+
+  goBtn.disabled = false;
+});
+
+// Initial state: show a random word in each reel (static)
+(function init() {
+  for (let i = 0; i < 3; i++) {
+    const dict = DICTIONARIES[i];
+    const word = dict[Math.floor(Math.random() * dict.length)];
+    const trackEl = document.getElementById(`track${i}`);
+    const div = document.createElement("div");
+    div.className = "reel-item";
+    div.textContent = word;
+    trackEl.appendChild(div);
+  }
+})();
+</script>
+
+</body>
+</html>
